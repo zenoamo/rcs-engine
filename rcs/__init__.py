@@ -1,7 +1,12 @@
 """RCS Engine — Relational Causal Space Engine."""
 
 from .engine import BackwardResult, RCSEngine
-from .relation import Observation, Relation, RelationEngine
+from .relation import (
+    Observation,
+    Relation,
+    RelationEngine,
+    RelationPattern,
+)
 from .state import State, StateEngine
 
 __all__ = [
@@ -10,6 +15,7 @@ __all__ = [
     "RCSEngine",
     "Relation",
     "RelationEngine",
+    "RelationPattern",
     "State",
     "StateEngine",
 ]

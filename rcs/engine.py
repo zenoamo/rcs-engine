@@ -11,7 +11,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from .relation import Observation, Relation, RelationEngine
+from .relation import (
+    Direction,
+    Observation,
+    Relation,
+    RelationEngine,
+    RelationPattern,
+)
 from .state import State, StateEngine
 
 
@@ -50,6 +56,7 @@ class RCSEngine:
         *,
         confidence: float = 1.0,
         metadata: Mapping[str, Any] | None = None,
+        observed_from: str | None = None,
     ) -> Observation:
         """Observe a relation between two states, registering both."""
         self.states.register(source)
@@ -60,8 +67,37 @@ class RCSEngine:
             relation_type=relation_type,
             confidence=confidence,
             metadata=dict(metadata or {}),
+            observed_from=observed_from,
         )
         return self.relations.add(relation)
+
+    def add_relation(
+        self,
+        source: str,
+        target: str,
+        relation_type: str = "related_to",
+        *,
+        confidence: float = 1.0,
+        metadata: Mapping[str, Any] | None = None,
+        observed_from: str | None = None,
+        inferred: bool = False,
+    ) -> Relation:
+        """Register a relation, registering both states with State Engine.
+
+        ``inferred=True`` marks a relation obtained by inference rather
+        than direct observation.
+        """
+        self.states.register(source)
+        self.states.register(target)
+        return self.relations.add_relation(
+            source,
+            target,
+            relation_type,
+            confidence=confidence,
+            metadata=metadata,
+            observed_from=observed_from,
+            inferred=inferred,
+        )
 
     def add_state(
         self, state_id: str, features: Mapping[str, Any] | None = None
@@ -98,6 +134,45 @@ class RCSEngine:
     def successors(self, state_id: str) -> tuple[str, ...]:
         """Observed immediate successors of a state."""
         return tuple(r.target for r in self.relations.outgoing(state_id))
+
+    def get_relations(
+        self, state_id: str | None = None, *, direction: Direction = "both"
+    ) -> tuple[Relation, ...]:
+        """All relations, or those touching ``state_id``."""
+        return self.relations.get_relations(state_id, direction=direction)
+
+    def get_neighbors(
+        self, state_id: str, *, direction: Direction = "both"
+    ) -> tuple[str, ...]:
+        """State ids adjacent to ``state_id``."""
+        return self.relations.get_neighbors(state_id, direction=direction)
+
+    def find_path(
+        self, start: str, goal: str, *, max_depth: int | None = None
+    ) -> tuple[str, ...] | None:
+        """Shortest observed chain from ``start`` to ``goal``, if any.
+
+        A chain existing does not mean ``start`` directly causes
+        ``goal``.
+        """
+        return self.relations.find_path(start, goal, max_depth=max_depth)
+
+    def find_all_paths(
+        self, start: str, goal: str, *, max_depth: int | None = None
+    ) -> tuple[tuple[str, ...], ...]:
+        """All simple observed chains from ``start`` to ``goal``."""
+        return self.relations.find_all_paths(
+            start, goal, max_depth=max_depth
+        )
+
+    def detect_common_patterns(
+        self, *, path_length: int = 3, min_support: int = 2
+    ) -> tuple[RelationPattern, ...]:
+        """Chain structures shared by disjoint examples, without
+        attaching human-language meaning to them."""
+        return self.relations.detect_common_patterns(
+            path_length=path_length, min_support=min_support
+        )
 
     # -- backward exploration --------------------------------------------
     def solve_backward(
