@@ -1,0 +1,47 @@
+{
+  "config": {
+    "seed": 42,
+    "train_limit": 2000,
+    "validation_limit": 500,
+    "test_limit": 500,
+    "dataset_id": "SetFit/ag_news",
+    "model_version": "rcs-ag-news-1"
+  },
+  "dataset_id": "SetFit/ag_news",
+  "dataset_revision": "ca5ba619eb034211db5f70932b6702efd21e7c73",
+  "split_method": "official train split shuffled with seed, first 2000 train, next 500 validation; official test split first 500",
+  "licence": "AG News via Hugging Face (SetFit/ag_news); dataset card lists no explicit licence in the datasets-server metadata checked 2026-12-08, so use is limited to local research/evaluation and the data itself is not redistributed in this repository.",
+  "sizes": {
+    "train": 2000,
+    "validation": 500,
+    "test": 500
+  },
+  "leakage_check": {
+    "validation_dropped_overlap": 0,
+    "test_dropped_overlap": 0
+  },
+  "training_accuracy": 0.991,
+  "validation_accuracy": 0.856,
+  "test_accuracy": 0.856,
+  "baselines_test_accuracy": {
+    "majority_class": 0.254,
+    "frequency": 0.488,
+    "rcs_without_concepts": 0.848,
+    "full_rcs": 0.856
+  },
+  "concept_discovery_count": 3,
+  "concept_signatures": [
+    "branching:one-to-many",
+    "cycle:return",
+    "merging:many-to-one"
+  ],
+  "concept_stability_half_vs_full": 1.0,
+  "mean_prediction_confidence": 0.9758110194086042,
+  "mean_unseen_token_rate": 0.09669851496727849,
+  "learning_curve_validation": {
+    "0.25": 0.782,
+    "0.5": 0.838,
+    "1.0": 0.856
+  },
+  "processing_seconds": 92.62464189529419
+}
