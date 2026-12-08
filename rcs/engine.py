@@ -11,6 +11,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping
 
+from .backward import (
+    BackwardPath,
+    BackwardReasoningEngine,
+    BackwardSearchResult,
+)
 from .relation import (
     Direction,
     Observation,
@@ -52,6 +57,7 @@ class RCSEngine:
         self.states = StateEngine()
         self.relations = RelationEngine()
         self.transitions = TransitionEngine()
+        self.backward = BackwardReasoningEngine(self.transitions)
 
     # -- observation -----------------------------------------------------
     def observe(
@@ -243,16 +249,85 @@ class RCSEngine:
             start, goal, max_depth=max_depth
         )
 
+    # -- backward reasoning over transitions (Phase 4) -------------------
+    def get_possible_predecessors(
+        self,
+        target: str,
+        *,
+        condition: str | None = None,
+        min_confidence: float = 0.0,
+        observed_only: bool = True,
+    ) -> tuple[str, ...]:
+        """Direct predecessor candidates from observed transitions."""
+        return self.backward.get_possible_predecessors(
+            target,
+            condition=condition,
+            min_confidence=min_confidence,
+            observed_only=observed_only,
+        )
+
+    def find_backward_paths(
+        self,
+        target: str,
+        *,
+        max_depth: int = 5,
+        max_candidates: int | None = None,
+        condition: str | None = None,
+        min_confidence: float = 0.0,
+        observed_only: bool = True,
+    ) -> tuple[BackwardPath, ...]:
+        """Candidate transition paths ending at ``target``."""
+        return self.backward.find_backward_paths(
+            target,
+            max_depth=max_depth,
+            max_candidates=max_candidates,
+            condition=condition,
+            min_confidence=min_confidence,
+            observed_only=observed_only,
+        )
+
+    def find_backward_chains(
+        self, target: str, **kwargs: object
+    ) -> tuple[tuple[str, ...], ...]:
+        """State chains ending at ``target`` (see find_backward_paths)."""
+        return self.backward.find_backward_chains(target, **kwargs)
+
+    def explain_backward_result(
+        self, result: BackwardSearchResult
+    ) -> str:
+        """Explain a backward search result in plain text."""
+        return self.backward.explain_backward_result(result)
+
     # -- backward exploration --------------------------------------------
     def solve_backward(
-        self, target: str, *, max_depth: int | None = None
-    ) -> BackwardResult:
-        """Explore observed paths that end at ``target``.
+        self,
+        target: str,
+        *,
+        max_depth: int | None = None,
+        source: str = "relations",
+        max_candidates: int | None = None,
+        condition: str | None = None,
+        min_confidence: float = 0.0,
+        observed_only: bool = True,
+    ) -> BackwardResult | BackwardSearchResult:
+        """Explore paths that end at ``target``.
 
-        Returns maximal simple paths (no repeated states) ending at the
-        target, found by walking relations in reverse. Cycles are cut by
-        the no-repeat rule. This is path exploration, not causal proof.
+        ``source="relations"`` (default, Phase 1 behaviour) walks
+        relations in reverse. ``source="transitions"`` (Phase 4) runs
+        goal-directed search over observed transitions and returns a
+        candidate set with scores that are not reverse probabilities.
         """
+        if source == "transitions":
+            return self.backward.solve_backward(
+                target,
+                max_depth=5 if max_depth is None else max_depth,
+                max_candidates=max_candidates,
+                condition=condition,
+                min_confidence=min_confidence,
+                observed_only=observed_only,
+            )
+        if source != "relations":
+            raise ValueError(f"Unknown source: {source!r}")
         if target not in self.states:
             return BackwardResult(target=target, paths=(), evidence=())
 
