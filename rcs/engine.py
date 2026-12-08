@@ -23,6 +23,7 @@ from .counterfactual import CounterfactualEngine
 from .language import LanguageInterface
 from .probabilistic import ProbabilisticEngine
 from .provenance import ProvenanceLog
+from .reconstruction import RuleReconstructor
 from .representation import RepresentationEngine
 from .research_loop import ResearchLoop
 from .self_learning import SelfLearningEngine
@@ -84,6 +85,7 @@ class RCSEngine:
         self.self_learning = SelfLearningEngine(self.transitions)
         self.counterfactual = CounterfactualEngine(self.probabilistic)
         self.language = LanguageInterface()
+        self.reconstructor = RuleReconstructor()
         self.hierarchy = StructureHierarchy()
         self.rediscovery = ErrorDrivenRediscovery(
             self.concepts, self.self_learning, self.hierarchy
