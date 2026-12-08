@@ -43,5 +43,13 @@
     "0.5": 0.838,
     "1.0": 0.856
   },
-  "processing_seconds": 92.62464189529419
+  "calibration": {
+    "temperature_fit_on": "validation",
+    "temperature": 6.0,
+    "test_ece_before": 0.12423428789949975,
+    "test_ece_after": 0.07504578470420281,
+    "mean_confidence_before": 0.9758110194086042,
+    "mean_confidence_after": 0.8052946734431087
+  },
+  "processing_seconds": 66.45567083358765
 }
