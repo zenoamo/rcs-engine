@@ -65,3 +65,14 @@ Phase 9 自然言語・多言語入力
 SCM・介入予測の区別）、概念発見（潜在概念、未知データへの適用と
 修正、品質評価）、自己学習（予測追跡、誤差分析、仮説状態、
 モデルバージョン、観測候補提案）を統合。詳細は既存モジュールの拡張。
+
+## AG News experiment (optional)
+
+`experiments/ag_news_experiment.py` loads AG News (`SetFit/ag_news`)
+with Hugging Face Datasets (`pip install -r
+requirements-experiments.txt`), adapts rows to RCS observations,
+enforces train/validation/test separation with exact-text overlap
+checks, and compares majority / frequency / RCS-without-concepts /
+full-RCS baselines. Results, predictions and the model are saved to
+`experiments/results/ag_news/`. The core engine remains
+dependency-free; the dataset itself is not redistributed here.
