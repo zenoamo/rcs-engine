@@ -108,3 +108,85 @@ class ConceptDiscoveryEngine:
         return tuple(
             sorted(candidates, key=lambda c: (-c.score, c.signature))
         )
+
+
+@dataclass(frozen=True)
+class LatentConcept:
+    """Abstract concept: internal structure, no human name required."""
+
+    concept_id: str
+    structure: tuple[str, ...]
+    examples: tuple[tuple[str, ...], ...]
+    exceptions: tuple[tuple[str, ...], ...] = ()
+    history: tuple[str, ...] = ("discovered",)
+    kind: KnowledgeKind = KnowledgeKind.HYPOTHESIS
+
+    @property
+    def confidence(self) -> float:
+        total = len(self.examples) + len(self.exceptions)
+        return len(self.examples) / (total + 1) if total else 0.0
+
+    def applies_to(self, chain: tuple[str, ...]) -> bool:
+        """A chain concept applies to same-length chains (structure)."""
+        return len(chain) == len(self.structure) + 1
+
+    def revise(
+        self, chain: tuple[str, ...], *, applied: bool
+    ) -> "LatentConcept":
+        """Record novel data as example or exception; never force-fit."""
+        if applied:
+            return LatentConcept(
+                self.concept_id, self.structure,
+                (*self.examples, chain), self.exceptions,
+                (*self.history, "supported_by_novel_data"),
+            )
+        return LatentConcept(
+            self.concept_id, self.structure, self.examples,
+            (*self.exceptions, chain),
+            (*self.history, "exception_recorded"),
+        )
+
+    def quality(self) -> dict[str, float]:
+        total = len(self.examples) + len(self.exceptions)
+        return {
+            "support": float(len(self.examples)),
+            "exception_rate": (
+                len(self.exceptions) / total if total else 0.0
+            ),
+            "confidence": self.confidence,
+        }
+
+
+def _form_concepts(self) -> tuple[LatentConcept, ...]:
+    concepts = []
+    for index, candidate in enumerate(self.discover()):
+        if candidate.signature.startswith("chain:"):
+            structure = tuple(
+                candidate.signature.removeprefix("chain:").split(">")
+            )
+            concepts.append(
+                LatentConcept(
+                    concept_id=f"concept-{index}",
+                    structure=structure,
+                    examples=candidate.examples,
+                )
+            )
+    return tuple(concepts)
+
+
+def _concept_relationships(self, concepts):
+    """Structural similarity / generalization between concepts."""
+    relations = []
+    for i, a in enumerate(concepts):
+        for b in concepts[i + 1:]:
+            if a.structure == b.structure:
+                relations.append((a.concept_id, "similar_to", b.concept_id))
+            elif len(a.structure) < len(b.structure):
+                relations.append(
+                    (a.concept_id, "generalizes", b.concept_id)
+                )
+    return tuple(relations)
+
+
+ConceptDiscoveryEngine.form_concepts = _form_concepts
+ConceptDiscoveryEngine.concept_relationships = _concept_relationships

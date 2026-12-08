@@ -76,3 +76,16 @@ class ResearchLoop:
             evaluation=self._self_learning.evaluate(),
             provenance_counts=counts,
         )
+
+
+def _unified_cycle(self, before, after, condition=None):
+    """Phase 6-9 unified cycle for one new observation.
+
+    Predict first, compare with the observation, learn, then report
+    concepts and evaluation. Prediction never counts as observation.
+    """
+    self.observe_transition(before, after, condition)
+    return self.run_cycle()
+
+
+ResearchLoop.unified_cycle = _unified_cycle

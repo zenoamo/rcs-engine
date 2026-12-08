@@ -10,7 +10,7 @@ reported separately.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .transition import TransitionEngine
 
@@ -21,6 +21,7 @@ class ProbabilityEstimate:
     probability: float
     support: int
     mean_confidence: float
+    empirical_probability: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,7 @@ class DistributionEstimate:
     total_observations: int
     unknown_probability: float
     uncertainty: float
+    uncertainty_kinds: tuple[str, ...] = ()
 
 
 class ProbabilisticEngine:
@@ -71,6 +73,9 @@ class ProbabilisticEngine:
                         / denominator,
                         support=len(confidences),
                         mean_confidence=sum(confidences) / len(confidences),
+                        empirical_probability=(
+                            len(confidences) / total if total else 0.0
+                        ),
                     )
                     for after, confidences in grouped.items()
                 ),
@@ -84,6 +89,9 @@ class ProbabilisticEngine:
             total_observations=total,
             unknown_probability=self._prior / denominator,
             uncertainty=1.0 / (1.0 + total),
+            uncertainty_kinds=self._uncertainty_kinds(
+                state_id, condition, total, grouped
+            ),
         )
 
     def conditional_probability(
@@ -95,3 +103,68 @@ class ProbabilisticEngine:
             if estimate.state == after:
                 return estimate.probability
         return distribution.unknown_probability
+
+
+    def _uncertainty_kinds(self, state_id, condition, total, grouped):
+        kinds = []
+        if total == 0:
+            kinds.append("unobserved_condition" if condition else "unknown_outcome")
+            kinds.append("observation_shortage")
+        elif total < 5:
+            kinds.append("observation_shortage")
+        if len(grouped) > 1:
+            kinds.append("multiple_plausible_hypotheses")
+        kinds.append("unknown_outcomes")
+        return tuple(kinds)
+
+    def multi_step_probability(self, path, condition=None):
+        """Path probability under explicit Markov assumption.
+
+        The product of step probabilities is only valid if each step
+        depends solely on the current state (Markov / conditional
+        independence); that assumption is returned with the result.
+        """
+        probability = 1.0
+        for before, after in zip(path, path[1:]):
+            probability *= self.conditional_probability(
+                before, after, condition
+            )
+        return {
+            "path": tuple(path),
+            "probability": probability,
+            "assumptions": ("markov", "conditional_independence"),
+        }
+
+    def backward_probability(self, predecessor, goal, *, prior=None):
+        """P(predecessor | goal) via Bayes, only if a prior is given.
+
+        Without a prior over predecessors the reverse probability is
+        not fabricated: probability is None and support is returned.
+        """
+        support = sum(
+            1
+            for t in self._transitions.get_transitions()
+            if t.before == predecessor and t.after == goal and not t.inferred
+        )
+        if prior is None:
+            return {
+                "predecessor": predecessor,
+                "goal": goal,
+                "probability": None,
+                "support": support,
+                "note": "No prior supplied; reverse probability not asserted.",
+            }
+        numerator = self.conditional_probability(predecessor, goal) * prior.get(
+            predecessor, 0.0
+        )
+        denominator = sum(
+            self.conditional_probability(candidate, goal) * weight
+            for candidate, weight in prior.items()
+        )
+        return {
+            "predecessor": predecessor,
+            "goal": goal,
+            "probability": numerator / denominator if denominator else None,
+            "support": support,
+            "note": "Bayes with supplied prior.",
+        }

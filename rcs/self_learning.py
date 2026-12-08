@@ -8,7 +8,9 @@ unless ``learn=True`` is passed explicitly after scoring.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from enum import Enum
 
 from .transition import TransitionEngine
 
@@ -21,6 +23,12 @@ class PredictionRecord:
     predicted_probability: float
     actual: str
     correct: bool
+    prediction_id: int = 0
+    model_version: int = 1
+    assumptions: tuple[str, ...] = ("observed_transitions_only",)
+    created_at: datetime = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
 
 
 @dataclass(frozen=True)
@@ -37,6 +45,9 @@ class SelfLearningEngine:
     def __init__(self, transitions: TransitionEngine) -> None:
         self._transitions = transitions
         self._records: list[PredictionRecord] = []
+        self.model_version = 1
+        self.version_history: list[str] = ["v1: initial"]
+        self.hypotheses: dict[str, str] = {}
 
     def observe_and_evaluate(
         self,
@@ -54,6 +65,8 @@ class SelfLearningEngine:
         else:
             predicted, probability = None, 0.0
         record = PredictionRecord(
+            prediction_id=len(self._records),
+            model_version=self.model_version,
             source=before,
             condition=condition,
             predicted=predicted,
@@ -83,3 +96,60 @@ class SelfLearningEngine:
 
     def records(self) -> tuple[PredictionRecord, ...]:
         return tuple(self._records)
+
+
+class HypothesisStatus(Enum):
+    ACTIVE = "active"
+    SUPPORTED = "supported"
+    WEAKENED = "weakened"
+    CONTRADICTED = "contradicted"
+    REVISED = "revised"
+    REJECTED = "rejected"
+
+
+def _classify_outcome(self, record):
+    if record.predicted is None:
+        return "inconclusive"
+    return "correct" if record.correct else "incorrect"
+
+
+def _error_analysis(self, record):
+    if record.correct:
+        return ()
+    if record.predicted is None:
+        return ("insufficient_observations",)
+    return (
+        "incorrect_transition_model",
+        "missing_condition",
+        "unknown_external_factor",
+    )
+
+
+def _revise_hypothesis(self, name, *, supported, contradicted=False):
+    if contradicted:
+        status = HypothesisStatus.CONTRADICTED
+    elif supported:
+        status = HypothesisStatus.SUPPORTED
+    else:
+        status = HypothesisStatus.WEAKENED
+    self.hypotheses[name] = status.value
+    self.model_version += 1
+    self.version_history.append(
+        f"v{self.model_version}: hypothesis {name} -> {status.value}"
+    )
+    return status
+
+
+def _suggest_observation(self, candidates):
+    """Active observation suggestion: most uncertain candidate first."""
+    scored = []
+    for state in candidates:
+        prediction = self._transitions.predict_next(state)
+        scored.append((state, prediction.uncertainty))
+    return tuple(sorted(scored, key=lambda item: -item[1]))
+
+
+SelfLearningEngine.classify_outcome = _classify_outcome
+SelfLearningEngine.error_analysis = _error_analysis
+SelfLearningEngine.revise_hypothesis = _revise_hypothesis
+SelfLearningEngine.suggest_observation = _suggest_observation
