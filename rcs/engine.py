@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping
 
+from .analogy import AnalogyEngine
 from .backward import (
     BackwardPath,
     BackwardReasoningEngine,
@@ -19,7 +20,10 @@ from .backward import (
 from .bidirectional import BidirectionalEngine
 from .causal import CausalDiscoveryEngine
 from .concept import ConceptDiscoveryEngine
+from .consolidation import MemoryConsolidator
 from .counterfactual import CounterfactualEngine
+from .intervention import InterventionPlanner
+from .refinement import ConceptRefiner
 from .language import LanguageInterface
 from .probabilistic import ProbabilisticEngine
 from .provenance import ProvenanceLog
@@ -85,6 +89,10 @@ class RCSEngine:
         self.self_learning = SelfLearningEngine(self.transitions)
         self.counterfactual = CounterfactualEngine(self.probabilistic)
         self.language = LanguageInterface()
+        self.analogy = AnalogyEngine()
+        self.intervention = InterventionPlanner()
+        self.refiner = ConceptRefiner()
+        self.consolidator = MemoryConsolidator()
         self.reconstructor = RuleReconstructor()
         self.hierarchy = StructureHierarchy()
         self.rediscovery = ErrorDrivenRediscovery(
