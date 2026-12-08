@@ -11,6 +11,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping
 
+from .agency import (
+    Curiosity,
+    LanguageGrounding,
+    LongTermMemory,
+    MetaLearner,
+    OtherAgentModel,
+    Planner,
+    SelfModel,
+)
 from .analogy import AnalogyEngine
 from .backward import (
     BackwardPath,
@@ -89,6 +98,13 @@ class RCSEngine:
         self.self_learning = SelfLearningEngine(self.transitions)
         self.counterfactual = CounterfactualEngine(self.probabilistic)
         self.language = LanguageInterface()
+        self.planner = Planner(self.transitions)
+        self.curiosity = Curiosity()
+        self.grounding = LanguageGrounding()
+        self.self_model = SelfModel()
+        self.long_term_memory = LongTermMemory()
+        self.other_agents = OtherAgentModel()
+        self.meta_learner = MetaLearner()
         self.analogy = AnalogyEngine()
         self.intervention = InterventionPlanner()
         self.refiner = ConceptRefiner()
