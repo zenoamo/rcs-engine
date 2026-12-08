@@ -19,6 +19,11 @@ from .relation import (
     RelationPattern,
 )
 from .state import State, StateEngine
+from .transition import (
+    PredictionResult,
+    StateTransition,
+    TransitionEngine,
+)
 
 
 @dataclass(frozen=True)
@@ -46,6 +51,7 @@ class RCSEngine:
     def __init__(self) -> None:
         self.states = StateEngine()
         self.relations = RelationEngine()
+        self.transitions = TransitionEngine()
 
     # -- observation -----------------------------------------------------
     def observe(
@@ -172,6 +178,69 @@ class RCSEngine:
         attaching human-language meaning to them."""
         return self.relations.detect_common_patterns(
             path_length=path_length, min_support=min_support
+        )
+
+    # -- transitions (Phase 3, independent of relations) -----------------
+    def add_transition(
+        self,
+        before: str,
+        after: str,
+        condition: str | None = None,
+        *,
+        observed_from: str | None = None,
+        confidence: float = 1.0,
+        inferred: bool = False,
+    ) -> StateTransition:
+        """Record a state change, registering both states.
+
+        A transition is not a relation: recording one does not create
+        the other.
+        """
+        self.states.register(before)
+        self.states.register(after)
+        return self.transitions.add_transition(
+            before,
+            after,
+            condition,
+            observed_from=observed_from,
+            confidence=confidence,
+            inferred=inferred,
+        )
+
+    def get_transitions(
+        self, state_id: str | None = None, *, direction: Direction = "both"
+    ) -> tuple[StateTransition, ...]:
+        """All transitions, or those touching ``state_id``."""
+        return self.transitions.get_transitions(state_id, direction=direction)
+
+    def get_successors(
+        self, state_id: str, *, condition: str | None = None
+    ) -> tuple[str, ...]:
+        """States observed after ``state_id`` via transitions."""
+        return self.transitions.get_successors(state_id, condition=condition)
+
+    def get_predecessors(
+        self, state_id: str, *, condition: str | None = None
+    ) -> tuple[str, ...]:
+        """States observed before ``state_id`` via transitions."""
+        return self.transitions.get_predecessors(state_id, condition=condition)
+
+    def predict_next(
+        self, state_id: str, condition: str | None = None
+    ) -> PredictionResult:
+        """Predict next-state candidates from observed transitions.
+
+        The result is a model prediction, not an observed fact; with
+        no observations it reports itself unpredictable.
+        """
+        return self.transitions.predict_next(state_id, condition)
+
+    def find_transition_path(
+        self, start: str, goal: str, *, max_depth: int | None = None
+    ) -> tuple[str, ...] | None:
+        """Shortest chain of observed transitions from start to goal."""
+        return self.transitions.find_transition_path(
+            start, goal, max_depth=max_depth
         )
 
     # -- backward exploration --------------------------------------------
