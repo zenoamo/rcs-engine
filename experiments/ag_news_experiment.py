@@ -22,6 +22,11 @@ from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from rcs.calibration import (
+    expected_calibration_error,
+    fit_temperature,
+    softmax,
+)
 from rcs.engine import RCSEngine
 
 DATASET_ID = "SetFit/ag_news"
@@ -212,6 +217,10 @@ class RCSClassifier:
         ) / len(obs.tokens)
         return best, confidence, unseen
 
+    def scores_for(self, text: str) -> dict[int, float]:
+        obs = adapt("predict", text, None)
+        return self._scores(obs.tokens, use_concepts=True)
+
     def predict_frequency(self, text: str) -> int:
         obs = adapt("predict", text, None)
         scores: Counter = Counter()
@@ -296,6 +305,32 @@ def run_experiment(
         confidences.append(confidence)
         unseen_rates.append(unseen)
 
+    # Calibration: fit temperature on validation only, apply to test.
+    temperature = fit_temperature(
+        [(model.scores_for(o.raw_text), o.label) for o in validation]
+    )
+    raw_conf, cal_conf, correct_flags = [], [], []
+    for obs in test:
+        scores = model.scores_for(obs.raw_text)
+        raw = softmax(scores, 1.0)
+        cal = softmax(scores, temperature)
+        best = max(scores, key=scores.get)
+        raw_conf.append(raw[best])
+        cal_conf.append(cal[best])
+        correct_flags.append(best == obs.label)
+    calibration = {
+        "temperature_fit_on": "validation",
+        "temperature": temperature,
+        "test_ece_before": expected_calibration_error(
+            raw_conf, correct_flags
+        ),
+        "test_ece_after": expected_calibration_error(
+            cal_conf, correct_flags
+        ),
+        "mean_confidence_before": sum(raw_conf) / len(raw_conf),
+        "mean_confidence_after": sum(cal_conf) / len(cal_conf),
+    }
+
     results = {
         "config": asdict(config),
         **metadata,
@@ -332,6 +367,7 @@ def run_experiment(
             sum(unseen_rates) / len(unseen_rates) if unseen_rates else 0.0
         ),
         "learning_curve_validation": curve,
+        "calibration": calibration,
         "processing_seconds": time.time() - started,
     }
 
