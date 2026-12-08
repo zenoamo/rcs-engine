@@ -26,6 +26,7 @@ from .provenance import ProvenanceLog
 from .representation import RepresentationEngine
 from .research_loop import ResearchLoop
 from .self_learning import SelfLearningEngine
+from .structure import ErrorDrivenRediscovery, StructureHierarchy
 from .relation import (
     Direction,
     Observation,
@@ -83,6 +84,10 @@ class RCSEngine:
         self.self_learning = SelfLearningEngine(self.transitions)
         self.counterfactual = CounterfactualEngine(self.probabilistic)
         self.language = LanguageInterface()
+        self.hierarchy = StructureHierarchy()
+        self.rediscovery = ErrorDrivenRediscovery(
+            self.concepts, self.self_learning, self.hierarchy
+        )
         self.research_loop = ResearchLoop(
             self.transitions,
             self.concepts,
