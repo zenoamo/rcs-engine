@@ -16,6 +16,16 @@ from .backward import (
     BackwardReasoningEngine,
     BackwardSearchResult,
 )
+from .bidirectional import BidirectionalEngine
+from .causal import CausalDiscoveryEngine
+from .concept import ConceptDiscoveryEngine
+from .counterfactual import CounterfactualEngine
+from .language import LanguageInterface
+from .probabilistic import ProbabilisticEngine
+from .provenance import ProvenanceLog
+from .representation import RepresentationEngine
+from .research_loop import ResearchLoop
+from .self_learning import SelfLearningEngine
 from .relation import (
     Direction,
     Observation,
@@ -58,6 +68,27 @@ class RCSEngine:
         self.relations = RelationEngine()
         self.transitions = TransitionEngine()
         self.backward = BackwardReasoningEngine(self.transitions)
+        self.provenance = ProvenanceLog()
+        self.probabilistic = ProbabilisticEngine(self.transitions)
+        self.bidirectional = BidirectionalEngine(
+            self.transitions, self.backward
+        )
+        self.causal = CausalDiscoveryEngine(self.transitions, self.relations)
+        self.concepts = ConceptDiscoveryEngine(
+            self.relations, self.transitions
+        )
+        self.representation = RepresentationEngine(
+            self.relations, self.transitions
+        )
+        self.self_learning = SelfLearningEngine(self.transitions)
+        self.counterfactual = CounterfactualEngine(self.probabilistic)
+        self.language = LanguageInterface()
+        self.research_loop = ResearchLoop(
+            self.transitions,
+            self.concepts,
+            self.self_learning,
+            self.provenance,
+        )
 
     # -- observation -----------------------------------------------------
     def observe(
