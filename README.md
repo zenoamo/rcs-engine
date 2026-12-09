@@ -77,30 +77,6 @@ full-RCS baselines. Results, predictions and the model are saved to
 `experiments/results/ag_news/`. The core engine remains
 dependency-free; the dataset itself is not redistributed here.
 
-## 軌道トポロジーから文明・発明へ
-
-- `rcs/dynamics.py` / `rcs/world.py`: 形ではなく軌道（ダイナミクス）の
-  トポロジーから「支持・容器・通過」等の概念を逆算し、局所幾何の
-  自動チャンク化と能動的介入による境界探索を行う
-- `rcs/universe.py` / `rcs/planet.py` / `rcs/planet_systems.py` /
-  `rcs/earth.py`: 最小物理法則の宇宙から、季節・水循環・大気循環・
-  海流・プレート・進化を持つ結合惑星モデルへ段階的に拡張
-- `rcs/crafting.py` / `rcs/tech_tree.py` / `rcs/civilization.py` /
-  `rcs/society.py`: 物質の組み合わせ、失敗からの前提関係推論、
-  累積的文化進化（伝達の不完全さ・忘却・世代交代・集団サイズ効果）、
-  分業・言語・記録を持つ文明モデル
-- `rcs/invention.py` / `rcs/modular_invention.py`: 技術ツリーなしに
-  物質・形状・物理関係から構造を発明し、成功した設計図から
-  モジュール（部分グラフ）を抽出して再結合する。発明の方向性は
-  環境の必要性（課題）が決める
-- モジュール選択は文脈別貢献度評価（credit assignment）: 移植直後・
-  変異前の親に対する改善量でモジュールを採点し、課題ごとに記録、
-  他課題の実績は割引いて転移する。旧方式（効用＋再利用回数）との
-  比較では、5シード・200世代で子成功率 1.33%→1.64%、
-  アーカイブ合計 3.99→4.07。ただしモジュールなし（4.18）には
-  まだ届かず、発明速度の上昇と改善の持続的加速も未観測
-  （`rcs/invention_metrics.py` が3つの主張を分けて測る）
-
 ## 構造蒸留（Structural Distillation）
 
 `rcs/structural_distillation.py` は、LLMの回答と根拠資料を
@@ -118,6 +94,4 @@ dependency-free; the dataset itself is not redistributed here.
 
 ```bash
 python -m examples.structural_distillation
-python -m examples.modular_invention
-python -m examples.invention_metrics
 ```
