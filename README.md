@@ -95,3 +95,20 @@ dependency-free; the dataset itself is not redistributed here.
 ```bash
 python -m examples.structural_distillation
 ```
+
+## ほぼゼロ知識学習（Almost-Zero-Knowledge Learning）
+
+`rcs/almost_zero_knowledge.py` は、AegisProof-miniのゼロ知識学習の
+RCS版。学習対象は重みではなく構造（観測を支配する関係パターン）で、
+公開出力はデータのコミットメント、概念のコミットメント、
+「保留データでの支持が閾値以上か」の1ビットだけ。正確な数・精度・
+概念名・観測は公開されない。カウントは秘密分散され、単独のシェア
+からは復元できない。
+
+「ほぼ」は意図的で、漏洩予算を明示している。シェアを結合する段は
+MPC/ZKPバックエンドのシミュレーションであり、実秘匿を主張するには
+その段の置換が必要。
+
+```bash
+python -m examples.almost_zero_knowledge
+```
